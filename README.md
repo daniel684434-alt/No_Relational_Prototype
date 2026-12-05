@@ -1,59 +1,38 @@
-# Prototipo NoSQL — Modelo Documental tipo Yelp
+# Prototipo NoSQL de reseñas y negocios
 
-Este repositorio contiene un prototipo de modelo no relacional documental desarrollado en MongoDB Shell sobre datos de prueba generados para el dominio. El objetivo es construir y validar una base de datos documental funcional que sirva como base de práctica para talleres de modelado no relacional.
+Modelo documental de MongoDB para practicar el diseño de una plataforma de recomendaciones locales. El script carga datos sintéticos y demuestra consultas, agregaciones, actualizaciones e índices.
 
+## Ejecutar en una instancia de pruebas
 
-
-## Contexto del proyecto
-
-El proceso de negocio modelado es una plataforma de recomendación local tipo Yelp. El modelo representa negocios, usuarios, reseñas e indicadores de popularidad en una estructura flexible orientada a documentos.
-
-El diseño sigue un enfoque no relacional documental basado en dos decisiones principales: embebido para información que se consulta de manera conjunta y tiene cardinalidad 1:1, y referencia para entidades de alta cardinalidad como reseñas y relaciones entre usuarios. El grano de la colección de reseñas es una opinión individual emitida por un usuario sobre un negocio en una fecha determinada.
-
-
-## Modelo documental
-
-El esquema está compuesto por cuatro colecciones principales.
-
-**BUSINESS** es la colección central del modelo. Almacena el identificador, nombre, estado operativo, calificación, conteo de reseñas y categorías del negocio. Integra como subdocumentos embebidos las entidades LOCATION, con dirección, ciudad, estado y coordenadas geográficas; HOURS, con los horarios de apertura por día de la semana; y ATTRIBUTES, con características variables del establecimiento como wifi, parqueadero, nivel de ruido y rango de precios.
-
-**USER** representa a los usuarios de la plataforma con identificador, nombre, conteo de reseñas, fecha de ingreso, años con estado elite y promedio de calificaciones otorgadas. La red social entre usuarios se modela como un array embebido `friends` dentro del propio documento, eliminando la necesidad de una colección intermedia de tipo relacional.
-
-**REVIEW** es una colección separada que almacena las reseñas individuales. La separación se justifica por alta cardinalidad. Cada documento referencia su negocio y usuario mediante `business_id` y `user_id`, e incluye calificación, texto, fecha y métricas de interacción useful, funny y cool.
-
-**CHECKIN_BUCKET** implementa el patrón Bucket, agrupando los eventos de check-in por negocio y periodo trimestral. Almacena el total de check-ins, las horas pico y los eventos individuales dentro del mismo documento, permitiendo análisis de popularidad temporal sin documentos individuales por evento.
-
-
-## Requisitos
-
-- MongoDB Community Server 8.2 o superior
-- MongoDB Shell (mongosh) 2.8 o superior
-
-Descarga MongoDB Community Server desde https://www.mongodb.com/try/download/community y mongosh desde https://www.mongodb.com/try/download/shell. En Windows, una vez instalados, verificar disponibilidad con:
+Instala MongoDB Community Server 8.2 o posterior y MongoDB Shell (`mongosh`) 2.8 o posterior. Inicia un servidor local y ejecuta desde la raíz del repositorio:
 
 ```bash
-mongosh --version
+mongosh "mongodb://127.0.0.1:27017/yelp_db" --file No_relational_prototype.js
 ```
 
+El script reinicia `business`, `user`, `review` y `checkin_bucket` en `yelp_db` al comenzar. Usa una instancia de pruebas dedicada.
 
-## Cómo ejecutar
+## Diseño documental
 
-Clona el repositorio y navega a la carpeta del proyecto. Luego ejecuta el script directamente con mongosh:
+| Colección | Unidad de registro | Forma de acceso |
+| --- | --- | --- |
+| `business` | Un negocio | Ubicación, horarios y atributos embebidos |
+| `user` | Una cuenta | Identificadores de amigos y años de experiencia en arreglos |
+| `review` | Una reseña | Referencias a `business_id` y `user_id` para consultas por negocio o usuario |
+| `checkin_bucket` | Un negocio y un trimestre | Agrega el total y conserva horas pico y eventos en un documento por período |
+
+El script crea tres negocios, cuatro usuarios, cinco reseñas y tres documentos de registro por trimestre. Los ejemplos muestran filtros por ubicación y calificación, consultas de reseñas y agregaciones de visitas. También crean índices por categoría, calificación y ubicación. El índice compuesto único de visitas usa `business_id` y `period`.
+
+## Verificar el resultado
 
 ```bash
-mongosh yelp_db --file yelp_prototipo.js
+mongosh "mongodb://127.0.0.1:27017/yelp_db" --eval "printjson([db.business.countDocuments(), db.user.countDocuments(), db.review.countDocuments(), db.checkin_bucket.countDocuments()])"
 ```
 
-En Windows con PowerShell, si mongosh no está en el PATH:
+El resultado esperado es `[3, 4, 5, 3]`. Durante la ejecución se imprimen consultas, cambios de documentos y los índices creados.
 
-```powershell
-& "C:\Program Files\MongoDB\Server\8.2\bin\mongosh.exe" yelp_db --file yelp_prototipo.js
-```
+## Referencias
 
-Al terminar, la base de datos queda disponible en MongoDB como `yelp_db`. Puede explorarse con MongoDB Compass o directamente desde mongosh con `use("yelp_db")`.
-
----
-
-## Dataset fuente
-
-Datos de prueba generados sintéticamente para el dominio de la plataforma. El modelo está inspirado en el dataset público de Yelp Open Dataset, disponible en https://www.yelp.com/dataset, que contiene reseñas, negocios y usuarios reales de múltiples ciudades de Estados Unidos y Canadá.
+- [Yelp Open Dataset](https://www.yelp.com/dataset), referencia del dominio para los datos sintéticos.
+- [Scripts de MongoDB Shell](https://www.mongodb.com/es/docs/mongodb-shell/write-scripts/).
+- [Licencia MIT](LICENSE).
