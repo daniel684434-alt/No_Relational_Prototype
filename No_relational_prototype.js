@@ -1,10 +1,10 @@
 // =============================================================
 //  PROTOTIPO — Modelo Documental tipo Yelp
-//  Ejecutar en: mongosh yelp_db --file yelp_prototipo.js
-//  O bloque a bloque pegando en mongosh
+//  Ejecutar en: mongosh yelp_db --file No_relational_prototype.js
+//  Usa una instancia local de pruebas. El script reinicia cuatro colecciones.
 // =============================================================
 
-use("yelp_db");
+db = db.getSiblingDB("yelp_db");
 
 // ─────────────────────────────────────────────────────────────
 //  0. LIMPIEZA (útil para re-ejecutar el script limpio)
